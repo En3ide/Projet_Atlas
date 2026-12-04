@@ -1,13 +1,18 @@
 <template>
   <div class="contenu">
     <div class="pannel terminal-pannel">
-      <SshTerminal />
+      <ClientOnly>
+        <PresentationTerminal v-if="presentation.enabled" />
+        <SshTerminal v-else />
+        <template #fallback>Chargement du terminal…</template>
+      </ClientOnly>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import SshTerminal from '~/components/SshTerminal.vue'
+const presentation = useAtlasPresentation()
 </script>
 
 <style scoped>

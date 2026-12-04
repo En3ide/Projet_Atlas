@@ -1,3 +1,4 @@
+import { AccessService } from '../src/access/access.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
@@ -7,6 +8,7 @@ import { NetworkService } from './../src/network/network.service';
 
 describe('Atlas API (e2e)', () => {
   let app: INestApplication<App>;
+  let cookie: string;
   const networkService = {
     getInterfaces: jest.fn().mockReturnValue([
       {
@@ -41,6 +43,17 @@ describe('Atlas API (e2e)', () => {
       }),
     );
     await app.init();
+    const access = app.get(AccessService);
+    cookie =
+      'atlas_session=' +
+      access.createSession(
+        await access.setup({
+          name: 'Test admin',
+          username: 'admin',
+          password: 'test-password-only',
+          token: process.env.ATLAS_SETUP_TOKEN,
+        }),
+      );
   });
 
   beforeEach(() => {
@@ -60,6 +73,7 @@ describe('Atlas API (e2e)', () => {
   it('GET /api/network/interfaces retourne les interfaces', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/network/interfaces')
+      .set('Cookie', cookie)
       .expect(200);
 
     expect(response.body[0].name).toBe('eth0');
@@ -70,10 +84,15 @@ describe('Atlas API (e2e)', () => {
   it('POST /api/network/scans transmet le CIDR et accepte une liste vide', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/network/scans')
+      .set('Cookie', cookie)
+      .set('Origin', 'http://localhost:3000')
       .send({ interfaceName: 'eth0', cidr: '192.168.1.0/24' })
       .expect(200);
 
-    expect(networkService.scanNetwork).toHaveBeenCalledWith('eth0', '192.168.1.0/24');
+    expect(networkService.scanNetwork).toHaveBeenCalledWith(
+      'eth0',
+      '192.168.1.0/24',
+    );
     expect(response.body).toEqual({ network: '192.168.1.0/24', devices: [] });
   });
 
@@ -82,14 +101,19 @@ describe('Atlas API (e2e)', () => {
     { interfaceName: 'eth0', cidr: '999.168.1.0/24' },
     { interfaceName: 'eth0', ipAddress: '192.168.1.1' },
     { interfaceName: 'eth0', cidr: '192.168.1.0/24', extra: true },
-  ])('refuse une requête de scan invalide sans appeler le scanner : %j', async (body) => {
-    await request(app.getHttpServer())
-      .post('/api/network/scans')
-      .send(body)
-      .expect(400);
+  ])(
+    'refuse une requête de scan invalide sans appeler le scanner : %j',
+    async (body) => {
+      await request(app.getHttpServer())
+        .post('/api/network/scans')
+        .set('Cookie', cookie)
+        .set('Origin', 'http://localhost:3000')
+        .send(body)
+        .expect(400);
 
-    expect(networkService.scanNetwork).not.toHaveBeenCalled();
-  });
+      expect(networkService.scanNetwork).not.toHaveBeenCalled();
+    },
+  );
 
   afterAll(async () => {
     await app.close();

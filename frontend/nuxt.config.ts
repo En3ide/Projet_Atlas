@@ -1,6 +1,21 @@
 // Config générale du front
 // Doc Nuxt : https://nuxt.com/docs/api/configuration/nuxt-config
 
+const apiBase = process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3001'
+const wsBase = (process.env.NUXT_PUBLIC_WS_BASE || apiBase).replace(/^http/, 'ws')
+const connectionOrigins = [...new Set([apiBase, wsBase].map(url => new URL(url).origin))]
+const cameraOrigins = [...new Set((process.env.NUXT_PUBLIC_CAMERA_ORIGINS ?? [
+  'https://visionenvironnement.quanteec.com',
+  'https://deliverys4.quanteec.com',
+  'https://ds2-cache.quanteec.com',
+].join(',')).split(',').map(value => value.trim()).filter(Boolean).map(value => {
+  const url = new URL(value)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('NUXT_PUBLIC_CAMERA_ORIGINS doit contenir des origines HTTP(S) sans identifiants.')
+  }
+  return url.origin
+}))]
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
 
@@ -38,8 +53,9 @@ export default defineNuxtConfig({
     public: {
       appName: 'Atlas',
       appDescription: 'Home Infrastructure Control Center',
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:3001',
-      wsBase: process.env.NUXT_PUBLIC_WS_BASE || 'ws://localhost:3001',
+      apiBase,
+      wsBase,
+      presentationMode: false,
     },
   },
 
@@ -116,7 +132,8 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/': {
-      prerender: true,
+      prerender: false,
+      headers: { 'Cache-Control': 'no-store' },
     },
 
     '/login': {
@@ -157,9 +174,11 @@ export default defineNuxtConfig({
         'img-src': ["'self'", 'data:', 'blob:'],
         'connect-src': [
           "'self'",
-          'http://localhost:3001',
-          'ws://localhost:3001',
+          ...connectionOrigins,
+          ...cameraOrigins,
         ],
+        'media-src': ["'self'", 'blob:', ...cameraOrigins],
+        'worker-src': ["'self'", 'blob:'],
         'frame-ancestors': ["'none'"],
       },
     },

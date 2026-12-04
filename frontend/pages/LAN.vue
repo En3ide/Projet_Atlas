@@ -1,34 +1,37 @@
 <template>
   <div class="contenu">
-
     <div class="pannel lan-pannel">
-
       <!-- Titre et bouton pour lancer le scan -->
       <div class="lan-header">
-
         <div>
           <h1>LAN Monitor</h1>
 
-          <p>
-            Appareils détectés sur le réseau local
-          </p>
+          <p>Appareils détectés sur le réseau local</p>
         </div>
 
         <div class="lan-actions">
           <span v-if="hasScanned" class="lan-status">
             {{ devices.length }} appareil{{ devices.length === 1 ? '' : 's' }}
           </span>
-
+          <label class="scan-cidr"
+            >Plage IPv4<input
+              v-model="scanCidr"
+              type="text"
+              maxlength="18"
+              placeholder="192.168.1.0/24"
+              :disabled="loading"
+          /></label>
+          <NetworkInterfaceSelect @select="selectedNetwork = $event" />
+          <!---boutton de scan-->
           <button
             class="scan-button"
             type="button"
-            :disabled="loading"
+            :disabled="loading || !selectedNetwork?.cidr || !scanCidr"
             @click="loadDevices"
           >
             {{ loading ? 'Scan en cours…' : 'Scanner le réseau' }}
           </button>
         </div>
-
       </div>
 
       <p v-if="errorMessage" class="scan-message scan-error" role="alert">
@@ -40,49 +43,33 @@
       </p>
 
       <p v-if="hasScanned && scannedAt" class="scan-time">
-        Dernier scan : {{ new Date(scannedAt).toLocaleString('fr-FR') }}
-        ({{ scannedNetwork }})
+        Dernier scan : {{ formatDate(scannedAt) }} ({{ scannedNetwork }})
       </p>
 
       <!-- Appareils trouvés sur le réseau -->
       <div class="table-wrapper">
-
         <table class="lan-table">
-
           <thead>
             <tr>
+              <th @click="sortBy('hostname')">Hostname</th>
 
-              <th @click="sortBy('hostname')">
-                Hostname
-              </th>
+              <th @click="sortBy('ipv4')">IPv4</th>
 
-              <th @click="sortBy('ipv4')">
-                IPv4
-              </th>
+              <th @click="sortBy('mac')">MAC</th>
 
-              <th @click="sortBy('mac')">
-                MAC
-              </th>
+              <th @click="sortBy('vendor')">Vendor</th>
 
-              <th @click="sortBy('vendor')">
-                Vendor
-              </th>
+              <th @click="sortBy('type')">Type</th>
 
-              <th @click="sortBy('type')">
-                Type
-              </th>
-
-              <th @click="sortBy('status')">
-                Status
-              </th>
-
+              <th @click="sortBy('status')">Status</th>
             </tr>
           </thead>
 
           <tbody>
-
             <tr v-if="loading">
-              <td colspan="6" class="table-message">Scan du réseau en cours…</td>
+              <td colspan="6" class="table-message">
+                Scan du réseau en cours…
+              </td>
             </tr>
 
             <tr v-else-if="hasScanned && devices.length === 0 && !errorMessage">
@@ -90,57 +77,47 @@
             </tr>
 
             <template v-else>
-              <tr
-                v-for="device in sortedDevices"
-                :key="device.id"
-              >
+              <tr v-for="device in sortedDevices" :key="device.id">
+                <td>
+                  {{ device.hostname }}
+                </td>
 
-              <td>
-                {{ device.hostname }}
-              </td>
+                <td>
+                  {{ device.ipv4 }}
+                </td>
 
-              <td>
-                {{ device.ipv4 }}
-              </td>
+                <td>
+                  {{ device.mac }}
+                </td>
 
-              <td>
-                {{ device.mac }}
-              </td>
+                <td>
+                  {{ device.vendor }}
+                </td>
 
-              <td>
-                {{ device.vendor }}
-              </td>
+                <td>
+                  {{ device.type }}
+                </td>
 
-              <td>
-                {{ device.type }}
-              </td>
-
-              <td>
-                <span
-                  class="status"
-                  :class="device.status === 'ONLINE'
-                    ? 'online'
-                    : 'offline'"
-                >
-                  {{ device.status }}
-                </span>
-              </td>
-
+                <td>
+                  <span
+                    class="status"
+                    :class="device.status === 'ONLINE' ? 'online' : 'offline'"
+                  >
+                    {{ device.status }}
+                  </span>
+                </td>
               </tr>
             </template>
-
           </tbody>
-
         </table>
-
       </div>
-
     </div>
-
   </div>
 </template>
 
 <script lang="ts">
+import type { ScanSummary } from '~/types/network-scan'
+
 type Device = {
   id: string
   hostname: string
@@ -153,8 +130,13 @@ type Device = {
 
 type DeviceScanResponse = {
   network: string
-  scannedAt: string
-  devices: Device[]
+  devices: {
+    ipv4: string
+    mac: string
+    hostname?: string
+    vendor?: string
+    type?: string
+  }[]
 }
 
 type SortKey = keyof Device
@@ -164,15 +146,21 @@ export default {
   name: 'LAN',
 
   setup() {
-    const config = useRuntimeConfig()
-
     return {
-      apiBase: config.public.apiBase,
+      api: useAtlasApi(),
+      preferences: useAtlasSettings().values,
+      formatDate: useAtlasSettings().formatDate,
+      lastScan: useState<ScanSummary | null>('last-network-scan', () => null),
     }
   },
 
   data() {
     return {
+      selectedNetwork: null as {
+        name: string
+        cidr: string | null
+      } | null,
+      scanCidr: '',
       devices: [] as Device[],
       loading: false,
       hasScanned: false,
@@ -186,6 +174,13 @@ export default {
     }
   },
 
+  watch: {
+    selectedNetwork(network: { name: string; cidr: string | null } | null) {
+      this.scanCidr = String(
+        this.preferences.defaultCidr || network?.cidr || '',
+      )
+    },
+  },
   computed: {
     sortedDevices(): Device[] {
       const devices = [...this.devices]
@@ -211,43 +206,60 @@ export default {
 
   methods: {
     async loadDevices() {
+      if (this.loading) return
+
+      if (!this.selectedNetwork?.cidr) {
+        this.errorMessage = 'Sélectionne une interface avec une plage IPv4.'
+        return
+      }
+
       this.loading = true
       this.errorMessage = ''
-
       try {
-        const response = await fetch(`${this.apiBase}/api/devices`)
-
-        if (!response.ok) {
-          const error = await response.json().catch(() => null)
-          const message = typeof error?.message === 'string'
-            ? error.message
-            : `Erreur API (${response.status})`
-          throw new Error(message)
-        }
-
-        const data = await response.json() as DeviceScanResponse
+        //requete post vers l'api back
+        const data = await this.api<DeviceScanResponse>('/network/scans', {
+          method: 'POST',
+          body: {
+            interfaceName: this.selectedNetwork.name,
+            cidr: this.scanCidr,
+          },
+        })
 
         if (!Array.isArray(data.devices)) {
           throw new Error('La réponse du serveur est invalide.')
         }
 
-        this.devices = data.devices
-        this.scannedAt = data.scannedAt
+        //on adapte les résultats ARP aux colonnes du tableau
+        this.devices = data.devices.map((device) => ({
+          id: device.ipv4,
+          hostname: device.hostname ?? 'Inconnu',
+          ipv4: device.ipv4,
+          mac: device.mac,
+          vendor: device.vendor ?? 'Inconnu',
+          type: device.type ?? 'Inconnu',
+          status: 'ONLINE',
+        }))
+
+        this.scannedAt = new Date().toISOString()
         this.scannedNetwork = data.network
         this.hasScanned = true
+        this.lastScan = {
+          network: this.scannedNetwork,
+          scannedAt: this.scannedAt,
+          deviceCount: this.devices.length,
+        }
       } catch (error) {
-        console.error(
-          'Impossible de récupérer les appareils réseau :',
-          error
-        )
+        console.error('Impossible de récupérer les appareils réseau :', error)
 
         this.devices = []
         this.hasScanned = false
         this.scannedAt = ''
         this.scannedNetwork = ''
-        this.errorMessage = error instanceof Error
-          ? error.message
-          : 'Une erreur inattendue est survenue pendant le scan.'
+        this.errorMessage =
+          (error as { data?: { message?: string } }).data?.message ||
+          (error instanceof Error
+            ? error.message
+            : 'Une erreur inattendue est survenue pendant le scan.')
       } finally {
         this.loading = false
       }
@@ -262,186 +274,203 @@ export default {
       }
     },
   },
-
 }
 </script>
 <style scoped>
+.scan-cidr {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.scan-cidr input {
+  padding: 10px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  border: 1px solid #94a3b8;
+  border-radius: 10px;
+  font: inherit;
+}
 
 .lan-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .scan-button {
-    padding: 10px 16px;
-    border: 1px solid rgba(0,255,120,0.25);
-    border-radius: 12px;
-    color: rgb(0,255,120);
-    background: rgba(0,255,120,0.1);
-    font: inherit;
-    cursor: pointer;
+  padding: 10px 16px;
+  border: 1px solid
+    color-mix(in srgb, var(--atlas-accent, #00ff78) 25%, transparent);
+  border-radius: 12px;
+  color: var(--atlas-accent, #00ff78);
+  background: color-mix(in srgb, var(--atlas-accent, #00ff78) 10%, transparent);
+  font: inherit;
+  cursor: pointer;
 }
 
 .scan-button:disabled {
-    opacity: 0.6;
-    cursor: wait;
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .scan-message,
 .scan-time {
-    color: rgba(255,255,255,0.65);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .scan-error {
-    color: rgb(255,120,120);
+  color: rgb(255, 120, 120);
 }
 
 .table-message {
-    text-align: center !important;
-    color: rgba(255,255,255,0.65) !important;
+  text-align: center !important;
+  color: rgba(255, 255, 255, 0.65) !important;
 }
 
 .lan-pannel {
-    width: 100%;
+  width: 100%;
 
-    min-height: 85vh;
+  min-height: 85vh;
 }
 
 /* Haut du panneau */
 
 .lan-header {
-    display: flex;
+  display: flex;
 
-    justify-content: space-between;
-    align-items: center;
+  justify-content: space-between;
+  align-items: center;
 
-    margin-bottom: 24px;
+  margin-bottom: 24px;
 }
 
 .lan-header h1 {
-    margin: 0;
+  margin: 0;
 
-    font-size: 28px;
+  font-size: 28px;
 }
 
 .lan-header p {
-    margin: 8px 0 0 0;
+  margin: 8px 0 0 0;
 
-    color: rgba(255,255,255,0.55);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 /* Nombre d'appareils détectés */
 
 .lan-status {
-    padding: 10px 18px;
+  padding: 10px 18px;
 
-    border-radius: 12px;
+  border-radius: 12px;
 
-    color: rgb(0,255,120);
+  color: var(--atlas-accent, #00ff78);
 
-    background-color: rgba(0,255,120,0.12);
+  background-color: color-mix(
+    in srgb,
+    var(--atlas-accent, #00ff78) 12%,
+    transparent
+  );
 
-    border: 1px solid rgba(0,255,120,0.2);
+  border: 1px solid
+    color-mix(in srgb, var(--atlas-accent, #00ff78) 20%, transparent);
 
-    font-size: 13px;
-    font-weight: bold;
+  font-size: 13px;
+  font-weight: bold;
 }
 
 /* Tableau des appareils */
 
 .table-wrapper {
-    width: 100%;
+  width: 100%;
 
-    overflow-x: auto;
+  overflow-x: auto;
 }
 
 .lan-table {
-    width: 100%;
+  width: 100%;
 
-    border-collapse: collapse;
+  border-collapse: collapse;
 
-    min-width: 900px;
+  min-width: 900px;
 }
 
 .lan-table th,
 .lan-table td {
-    padding: 16px;
+  padding: 16px;
 
-    text-align: left;
+  text-align: left;
 
-    border-bottom:
-      1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .lan-table th {
-    color: rgba(255,255,255,0.45);
+  color: rgba(255, 255, 255, 0.45);
 
-    font-size: 12px;
+  font-size: 12px;
 
-    text-transform: uppercase;
+  text-transform: uppercase;
 
-    letter-spacing: 1px;
+  letter-spacing: 1px;
 
-    cursor: pointer;
+  cursor: pointer;
 
-    transition: color 0.2s ease;
+  transition: color 0.2s ease;
 }
 
 .lan-table th:hover {
-    color: white;
+  color: white;
 }
 
 .lan-table td {
-    color: rgba(255,255,255,0.82);
+  color: rgba(255, 255, 255, 0.82);
 
-    font-size: 14px;
+  font-size: 14px;
 }
 
 .lan-table tbody tr:hover {
-    background-color: rgba(255,255,255,0.03);
+  background-color: rgba(255, 255, 255, 0.03);
 }
 
 /* État de chaque appareil */
 
 .status {
-    padding: 6px 10px;
+  padding: 6px 10px;
 
-    border-radius: 10px;
+  border-radius: 10px;
 
-    font-size: 12px;
-    font-weight: bold;
+  font-size: 12px;
+  font-weight: bold;
 }
 
 .online {
-    color: rgb(0,255,120);
+  color: var(--atlas-accent, #00ff78);
 
-    background-color:
-      rgba(0,255,120,0.12);
+  background-color: color-mix(
+    in srgb,
+    var(--atlas-accent, #00ff78) 12%,
+    transparent
+  );
 }
 
 .offline {
-    color: rgb(255,95,86);
+  color: rgb(255, 95, 86);
 
-    background-color:
-      rgba(255,95,86,0.12);
+  background-color: rgba(255, 95, 86, 0.12);
 }
 
 /* Affichage sur les petits écrans */
 
 @media screen and (max-width: 768px) {
+  .lan-header {
+    flex-direction: column;
 
-    .lan-header {
-        flex-direction: column;
+    align-items: flex-start;
 
-        align-items: flex-start;
+    gap: 16px;
+  }
 
-        gap: 16px;
-    }
-
-    .lan-actions {
-        flex-wrap: wrap;
-    }
+  .lan-actions {
+    flex-wrap: wrap;
+  }
 }
-
 </style>

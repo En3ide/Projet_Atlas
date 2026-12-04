@@ -40,7 +40,7 @@ body {
     background-color: var(--color-body);
     color: var(--color-text);
 
-    font-family: var(--font-main);
+    /*font-family: var(--font-main);*/
     font-weight: 600;
     letter-spacing: 0.5px;
 
@@ -50,7 +50,7 @@ body {
 }
 
 /* On applique la police du thème aux éléments de texte */
-h1,
+h1,/*
 h2,
 h3,
 h4,
@@ -64,8 +64,9 @@ button,
 input,
 textarea,
 select,
-label,
-code {
+label,*/
+code
+ {
     font-family: var(--font-main);
 }
 
@@ -272,4 +273,34 @@ code {
     .nav-space {
         width: 45px;
     }
+}
+
+/* Préférences d'apparence enregistrées pour le compte connecté */
+body { font-family: var(--atlas-body-font, system-ui, sans-serif); }
+h1, h2, h3, h4, h5, h6 { font-family: var(--atlas-title-font, var(--font-main)); }
+button, input, select, textarea { font-family: inherit; }
+:root { --atlas-accent: #00ff78; }
+html[data-atlas-theme='light'] { --color-body: #edf2f7; --color-nav: #ffffff; --color-panel: #ffffff; --color-text: #172033; --color-link: #eef2f7; --color-link-hover: #dce5ef; --color-border: #17203320; }
+html[data-atlas-theme='light'] .pannel { color: #172033; box-shadow: 0 4px 24px #17203312; }
+html[data-atlas-theme='light'] .pannel p, html[data-atlas-theme='light'] .pannel label, html[data-atlas-theme='light'] .pannel th { color: #475569; }
+html[data-atlas-theme='light'] .pannel h1, html[data-atlas-theme='light'] .pannel h2, html[data-atlas-theme='light'] .pannel h3 { color: #172033; }
+html[data-atlas-theme='light'] .pannel input:not([type='checkbox']):not([type='color']), html[data-atlas-theme='light'] .pannel select { background: var(--color-link); color: var(--color-text); border-color: #94a3b8; }
+html[data-atlas-compact='true'] .contenu { padding: 20px; }
+html[data-atlas-compact='true'] .pannel { padding: 16px; }
+html[data-atlas-compact='true'] .grid-pannels { gap: 12px; }
+html[data-atlas-theme] body .primary,
+html[data-atlas-theme] body .primary-button,
+html[data-atlas-theme] body .save-button { color: var(--color-text); background: var(--color-link); border-color: var(--atlas-accent); }
+html[data-atlas-theme] body .login-panel button { color: var(--atlas-on-accent, #000000); background: var(--atlas-accent); border-color: var(--atlas-accent); }
+.metric-alerts { padding: 12px 20px; color: #ffb4a8; background: #ff785510; border-radius: 12px; }
+
+/*on reprend les mêmes couleurs que les liens pour les champs et boutons des panneaux*/
+.pannel input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+.pannel select,
+.pannel textarea,
+.pannel button {
+    background-color: var(--color-link);
+}
+.pannel button:hover:not(:disabled) {
+    background-color: var(--color-link-hover);
 }

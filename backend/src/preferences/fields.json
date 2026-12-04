@@ -1,0 +1,296 @@
+[
+  {
+    "key": "instanceName",
+    "label": "Nom de l’instance",
+    "type": "text",
+    "default": "Atlas"
+  },
+  {
+    "key": "timezone",
+    "label": "Fuseau horaire",
+    "type": "select",
+    "default": "Europe/Paris",
+    "options": [
+      {
+        "label": "Paris",
+        "value": "Europe/Paris"
+      },
+      {
+        "label": "Amsterdam",
+        "value": "Europe/Amsterdam"
+      },
+      {
+        "label": "UTC",
+        "value": "UTC"
+      }
+    ]
+  },
+  {
+    "key": "dateFormat",
+    "label": "Format des dates",
+    "type": "select",
+    "default": "fr-FR",
+    "options": [
+      {
+        "label": "Français — 31/12/2026",
+        "value": "fr-FR"
+      },
+      {
+        "label": "ISO — 2026-12-31",
+        "value": "iso"
+      }
+    ]
+  },
+  {
+    "key": "theme",
+    "label": "Thème",
+    "type": "select",
+    "default": "dark",
+    "options": [
+      {
+        "label": "Sombre",
+        "value": "dark"
+      },
+      {
+        "label": "Clair",
+        "value": "light"
+      },
+      {
+        "label": "Selon le système",
+        "value": "system"
+      }
+    ]
+  },
+  {
+    "key": "accent",
+    "label": "Couleur principale",
+    "type": "color",
+    "default": "#00ff78"
+  },
+  {
+    "key": "titleFont",
+    "label": "Police des titres",
+    "type": "select",
+    "default": "doto",
+    "options": [
+      {
+        "label": "Police du système",
+        "value": "system"
+      },
+      {
+        "label": "Arial",
+        "value": "arial"
+      },
+      {
+        "label": "Verdana",
+        "value": "verdana"
+      },
+      {
+        "label": "Trebuchet MS",
+        "value": "trebuchet"
+      },
+      {
+        "label": "Georgia",
+        "value": "georgia"
+      },
+      {
+        "label": "Times New Roman",
+        "value": "times"
+      },
+      {
+        "label": "Courier New",
+        "value": "mono"
+      },
+      {
+        "label": "Doto",
+        "value": "doto"
+      }
+    ]
+  },
+  {
+    "key": "bodyFont",
+    "label": "Police du texte",
+    "type": "select",
+    "default": "system",
+    "options": [
+      {
+        "label": "Police du système",
+        "value": "system"
+      },
+      {
+        "label": "Arial",
+        "value": "arial"
+      },
+      {
+        "label": "Verdana",
+        "value": "verdana"
+      },
+      {
+        "label": "Trebuchet MS",
+        "value": "trebuchet"
+      },
+      {
+        "label": "Georgia",
+        "value": "georgia"
+      },
+      {
+        "label": "Times New Roman",
+        "value": "times"
+      },
+      {
+        "label": "Courier New",
+        "value": "mono"
+      },
+      {
+        "label": "Doto",
+        "value": "doto"
+      }
+    ]
+  },
+  {
+    "key": "compact",
+    "label": "Affichage compact",
+    "type": "checkbox",
+    "default": false
+  },
+  {
+    "key": "refreshSeconds",
+    "label": "Actualisation (secondes)",
+    "type": "number",
+    "default": 5,
+    "min": 2,
+    "max": 60
+  },
+  {
+    "key": "historyMinutes",
+    "label": "Durée des graphiques (minutes)",
+    "type": "number",
+    "default": 10,
+    "min": 1,
+    "max": 60
+  },
+  {
+    "key": "showInterfaces",
+    "label": "Afficher les interfaces réseau",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "key": "showLastScan",
+    "label": "Afficher le dernier scan LAN",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "key": "defaultInterface",
+    "label": "Interface par défaut",
+    "type": "text",
+    "default": "",
+    "help": "Facultatif, par exemple eth0. L’interface devra exister sur le serveur."
+  },
+  {
+    "key": "defaultCidr",
+    "label": "Plage IPv4 par défaut",
+    "type": "text",
+    "default": "",
+    "help": "Facultatif, par exemple 192.168.1.0/24. Préfixes /20 à /32."
+  },
+  {
+    "key": "scanTimeout",
+    "label": "Délai maximal souhaité (secondes)",
+    "type": "number",
+    "default": 65,
+    "min": 5,
+    "max": 65,
+    "help": "La limite effective restera contrôlée par le backend."
+  },
+  {
+    "key": "cameraColumns",
+    "label": "Colonnes sur grand écran",
+    "type": "select",
+    "default": "auto",
+    "options": [
+      {
+        "label": "Automatique",
+        "value": "auto"
+      },
+      {
+        "label": "Une colonne",
+        "value": "1"
+      },
+      {
+        "label": "Deux colonnes",
+        "value": "2"
+      },
+      {
+        "label": "Trois colonnes",
+        "value": "3"
+      }
+    ]
+  },
+  {
+    "key": "autoplay",
+    "label": "Démarrer les flux automatiquement",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "key": "muted",
+    "label": "Couper le son par défaut",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "key": "terminalFontSize",
+    "label": "Taille de police (pixels)",
+    "type": "number",
+    "default": 15,
+    "min": 10,
+    "max": 28
+  },
+  {
+    "key": "terminalCursor",
+    "label": "Curseur clignotant",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "key": "idleMinutes",
+    "label": "Inactivité avant déconnexion (minutes)",
+    "type": "number",
+    "default": 15,
+    "min": 1,
+    "max": 120,
+    "help": "Le délai de session devra être appliqué côté serveur."
+  },
+  {
+    "key": "alertsEnabled",
+    "label": "Activer les alertes",
+    "type": "checkbox",
+    "default": true
+  },
+  {
+    "key": "cpuThreshold",
+    "label": "Seuil CPU (%)",
+    "type": "number",
+    "default": 90,
+    "min": 1,
+    "max": 100
+  },
+  {
+    "key": "memoryThreshold",
+    "label": "Seuil RAM (%)",
+    "type": "number",
+    "default": 90,
+    "min": 1,
+    "max": 100
+  },
+  {
+    "key": "diskThreshold",
+    "label": "Seuil stockage (%)",
+    "type": "number",
+    "default": 85,
+    "min": 1,
+    "max": 100
+  }
+]

@@ -13,6 +13,14 @@ import 'assets/css/style.css'
 
 export default defineComponent({
   name: 'App',
-  components: { Navbar }
+  setup() {
+    const settings = useAtlasSettings()
+    useHead(() => ({
+      title: String(settings.values.value.instanceName),
+      titleTemplate: '%s',
+    }))
+    return {}
+  },
+  components: { Navbar },
 })
 </script>
